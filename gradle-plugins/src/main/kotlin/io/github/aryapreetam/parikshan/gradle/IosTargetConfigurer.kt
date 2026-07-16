@@ -53,6 +53,10 @@ internal object IosTargetConfigurer {
     val iosDerivedDataVal = project.layout.buildDirectory.dir("parikshan/ios-build").get().asFile
     val buildDirVal = project.layout.buildDirectory.get().asFile
     val sessionTokenVal = sessionToken
+    val xcodebuildTimeoutProvider = project.providers.gradleProperty("parikshan.xcodebuild.timeout")
+      .orElse(project.providers.systemProperty("parikshan.xcodebuild.timeout"))
+      .map { it.toLong() }
+      .orElse(1200L)
     var iosSimulatorUdid: String? = null
 
     val iosPreflightTask = project.tasks.register("parikshanIosPreflight") {
@@ -157,17 +161,21 @@ internal object IosTargetConfigurer {
           "-scheme", iosXcodeSchemeVal, "-configuration", "Debug",
           "-destination", "platform=iOS Simulator,id=${simulator.udid}",
           "-derivedDataPath", iosDerivedDataVal.absolutePath,
-          "CONFIGURATION_BUILD_DIR=${appBuildProducts.absolutePath}"
+          "CONFIGURATION_BUILD_DIR=${appBuildProducts.absolutePath}",
+          "DEBUG_INFORMATION_FORMAT=dwarf",
+          "ONLY_ACTIVE_ARCH=YES",
+          "ENABLE_BITCODE=NO"
         ).apply {
           environment()["PARIKSHAN_TOKEN"] = sessionTokenVal
           redirectErrorStream(true)
           redirectOutput(logFile)
         }.start()
 
-        val finished = buildProcess.waitFor(600, java.util.concurrent.TimeUnit.SECONDS)
+        val xcodeTimeout = xcodebuildTimeoutProvider.get()
+        val finished = buildProcess.waitFor(xcodeTimeout, java.util.concurrent.TimeUnit.SECONDS)
         if (!finished) {
           buildProcess.destroyForcibly()
-          throw GradleException("Parikshan iOS: xcodebuild compilation timed out after 600 seconds.")
+          throw GradleException("Parikshan iOS: xcodebuild compilation timed out after $xcodeTimeout seconds.")
         }
         val buildResult = buildProcess.exitValue()
 

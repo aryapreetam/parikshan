@@ -55,7 +55,7 @@ abstract class XcodeBundleIdValueSource : ValueSource<String, XcodeBundleIdValue
     return try {
       val outputStream = ByteArrayOutputStream()
       execOperations.exec {
-        commandLine("xcodebuild", "-project", projectFile.absolutePath, "-scheme", schemeName, "-showBuildSettings")
+        commandLine("xcodebuild", "-project", projectFile.absolutePath, "-scheme", schemeName, "-sdk", "iphonesimulator", "-showBuildSettings")
         standardOutput = outputStream
         isIgnoreExitValue = true
       }

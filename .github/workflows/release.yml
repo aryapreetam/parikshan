@@ -214,6 +214,20 @@ jobs:
           mkdir -p site/demo
           cp -r samples/multiplatform-showcase/composeApp/build/dist/wasmJs/productionExecutable/* site/demo/
 
+      # 4b. Add Demo Site (Wasm Luta DOM)
+      - name: Build Wasm Demo (Luta DOM)
+        run: |
+          rm -rf samples/multiplatform-showcase/composeApp/build/dist/wasmJs/productionExecutable
+          ./gradlew :samples:multiplatform-showcase:composeApp:wasmJsBrowserDistribution -PenableLuta=true
+          if find samples/multiplatform-showcase/composeApp/build/dist/wasmJs/productionExecutable -name "skiko*" | grep -q . || grep -q "skiko\.wasm\|skiko\.mjs\|org_jetbrains_skia" samples/multiplatform-showcase/composeApp/build/dist/wasmJs/productionExecutable/*.js; then
+            echo "ERROR: skiko found in DOM distribution!"
+            exit 1
+          fi
+      - name: Prepare Demo Site (Luta DOM)
+        run: |
+          mkdir -p site/demo-dom
+          cp -r samples/multiplatform-showcase/composeApp/build/dist/wasmJs/productionExecutable/* site/demo-dom/
+
       # 5. Upload Pages Artifact
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v3

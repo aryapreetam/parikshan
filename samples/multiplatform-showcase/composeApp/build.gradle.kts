@@ -9,6 +9,11 @@ plugins {
   alias(libs.plugins.compose)
   alias(libs.plugins.android.library)
   id("io.github.aryapreetam.parikshan")
+  id("io.github.aryapreetam.luta") version "0.0.2" apply false
+}
+
+if (providers.gradleProperty("enableLuta").orNull == "true") {
+  apply(plugin = "io.github.aryapreetam.luta")
 }
 
 group = "sample.app"

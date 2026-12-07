@@ -15,6 +15,7 @@ on:
       - 'mkdocs.yml'
       - 'README.md'
       - 'CHANGELOG.md'
+      - '.github/workflows/deploy-docs.yml'
   workflow_dispatch:
     inputs:
       include_api:
@@ -152,6 +153,19 @@ jobs:
           fi
           mkdir -p site/demo
           cp -r samples/multiplatform-showcase/composeApp/build/dist/wasmJs/productionExecutable/* site/demo/
+
+      # Build Wasm Demo with Luta DOM engine (Zero-Skiko)
+      - name: Build & Prepare Wasm Demo (Luta DOM)
+        if: steps.check-release-state.outputs.should_deploy == 'true'
+        run: |
+          rm -rf samples/multiplatform-showcase/composeApp/build/dist/wasmJs/productionExecutable
+          ./gradlew :samples:multiplatform-showcase:composeApp:wasmJsBrowserDistribution -PenableLuta=true
+          if find samples/multiplatform-showcase/composeApp/build/dist/wasmJs/productionExecutable -name "skiko*" | grep -q . || grep -q "skiko\.wasm\|skiko\.mjs\|org_jetbrains_skia" samples/multiplatform-showcase/composeApp/build/dist/wasmJs/productionExecutable/*.js; then
+            echo "ERROR: skiko found in DOM distribution!"
+            exit 1
+          fi
+          mkdir -p site/demo-dom
+          cp -r samples/multiplatform-showcase/composeApp/build/dist/wasmJs/productionExecutable/* site/demo-dom/
 
       - name: Upload Pages Artifact
         if: steps.check-release-state.outputs.should_deploy == 'true'

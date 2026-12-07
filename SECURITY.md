@@ -7,7 +7,7 @@ Security updates are applied to the latest stable release of Parikshan.
 | Version | Supported          |
 | ------- | ------------------ |
 | 0.1.x   | :white_check_mark: |
-| < 0.1.0 | :x:                |
+| < 0.1.1 | :x:                |
 
 ## Reporting a Vulnerability
 

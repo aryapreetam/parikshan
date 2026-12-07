@@ -2,14 +2,11 @@
 @file:OptIn(
   androidx.compose.ui.InternalComposeUiApi::class,
   androidx.compose.ui.ExperimentalComposeUiApi::class,
+  io.github.aryapreetam.parikshan.InternalParikshanApi::class,
 )
 package io.github.aryapreetam.parikshan.server
 
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.PointerButton
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.node.Owner
 import androidx.compose.ui.platform.PlatformRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
@@ -23,6 +20,8 @@ import io.github.aryapreetam.parikshan.protocol.Bounds
 import io.github.aryapreetam.parikshan.protocol.NodeSnapshot
 import io.github.aryapreetam.parikshan.protocol.ProtocolJson
 import io.github.aryapreetam.parikshan.protocol.ScrollDirection
+import io.github.aryapreetam.parikshan.protocol.Selector
+import io.github.aryapreetam.parikshan.resolveNode
 import kotlin.js.JsName
 import kotlinx.serialization.builtins.ListSerializer
 
@@ -95,11 +94,7 @@ internal object WasmSemanticsAccessor {
   }
 
   fun findNodeByTag(tag: String): SemanticsNode? {
-    val all = findAllNodes()
-    all.find { matchesTag(it, tag) }?.let { return it }
-    return all.find { node ->
-      directTextOf(node)?.contains(tag, ignoreCase = true) == true
-    }
+    return findBySelector(Selector.Auto(tag))
   }
 
   fun snapshotNode(tag: String): NodeSnapshot? {
@@ -107,9 +102,10 @@ internal object WasmSemanticsAccessor {
     if (explicitNode != null) {
       return toNodeSnapshot(explicitNode)
     }
-    return snapshotTree().find {
-      it.tag == tag || it.text?.contains(tag, ignoreCase = true) == true
-    }
+    val tree = snapshotTree()
+    val selector = Selector.Auto(tag)
+    return runCatching { selector.resolveNode(tree, requireVisible = true).node }.getOrNull()
+      ?: runCatching { selector.resolveNode(tree, requireVisible = false).node }.getOrNull()
   }
 
 
@@ -272,16 +268,25 @@ internal object WasmSemanticsAccessor {
     )
   }
 
-  fun findBySelector(selector: io.github.aryapreetam.parikshan.protocol.Selector): SemanticsNode? {
+  fun findBySelector(selector: Selector): SemanticsNode? {
     val all = findAllNodes()
+    val snapshots = all.mapIndexed { index, node ->
+      toNodeSnapshot(node).copy(zOrder = index)
+    }
+    val resolved = runCatching { selector.resolveNode(nodes = snapshots, requireVisible = true) }.getOrNull()
+      ?: runCatching { selector.resolveNode(nodes = snapshots, requireVisible = false) }.getOrNull()
+    if (resolved != null) {
+      return all.getOrNull(resolved.node.zOrder)
+    }
+
     val candidates = when (selector) {
-      is io.github.aryapreetam.parikshan.protocol.Selector.Tag -> all.filter {
+      is Selector.Tag -> all.filter {
         matchesTag(it, selector.value)
       }
-      is io.github.aryapreetam.parikshan.protocol.Selector.Text -> all.filter { node ->
+      is Selector.Text -> all.filter { node ->
         directTextOf(node)?.contains(selector.value, ignoreCase = true) == true
       }
-      is io.github.aryapreetam.parikshan.protocol.Selector.Auto -> {
+      is Selector.Auto -> {
         val tagMatches = all.filter { matchesTag(it, selector.raw) }
         if (tagMatches.isNotEmpty()) tagMatches else all.filter { node ->
           directTextOf(node)?.contains(selector.raw, ignoreCase = true) == true
@@ -290,12 +295,14 @@ internal object WasmSemanticsAccessor {
     }
 
     if (candidates.isEmpty()) return null
+    val visibleCandidates = candidates.filter { toNodeSnapshot(it).visible }
+    val pool = visibleCandidates.ifEmpty { candidates }
     val targetIndex = when {
       selector.index != null && selector.index!! >= 0 -> selector.index!!
-      selector.index != null && selector.index!! < 0 -> candidates.size + selector.index!!
+      selector.index != null && selector.index!! < 0 -> pool.size + selector.index!!
       else -> 0
     }
-    return candidates.getOrNull(targetIndex)
+    return pool.getOrNull(targetIndex)
   }
 
   private fun clickTargetFor(node: SemanticsNode): SemanticsNode? {
@@ -395,44 +402,12 @@ internal object WasmSemanticsAccessor {
           return true
         }
       }
-      if (performPhysicalClick(node)) return true
+      // Defer physical clicks to WasmDriver's Playwright pointer dispatch instead of calling
+      // PlatformRootForTest.sendPointerEvent, whose default-parameter signature changed across CMP releases.
+      return false
     }
 
     return clickA11yNode(selector.raw, selector.index ?: 0)
-  }
-
-  private fun performPhysicalClick(node: SemanticsNode): Boolean {
-    val bounds = node.boundsInWindow
-    val positions = buildList {
-      add(Offset(bounds.left + bounds.width / 2f, bounds.top + bounds.height / 2f))
-    }
-    return positions.any { performPhysicalClickAt(it.x, it.y) }
-  }
-
-  private fun performPhysicalClickAt(x: Float, y: Float): Boolean {
-    val root = registeredOwners.firstOrNull()?.rootForTest as? PlatformRootForTest ?: return false
-    return try {
-      dispatchMouseClick(root, Offset(x, y))
-      true
-    } catch (_: Throwable) {
-      false
-    }
-  }
-
-  private fun dispatchMouseClick(root: PlatformRootForTest, position: Offset) {
-    root.sendPointerEvent(
-      eventType = PointerEventType.Press,
-      position = position,
-      type = PointerType.Mouse,
-      button = PointerButton.Primary,
-    )
-    root.sendPointerEvent(
-      eventType = PointerEventType.Release,
-      position = position,
-      type = PointerType.Mouse,
-      button = PointerButton.Primary,
-    )
-    root.measureAndLayoutForTest()
   }
 
   fun performInput(selector: io.github.aryapreetam.parikshan.protocol.Selector, text: String): Boolean {

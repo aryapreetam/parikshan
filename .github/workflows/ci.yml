@@ -9,12 +9,12 @@ on:
         type: string
         default: 'all'
       tier:
-        description: 'Matrix tier: fast (CMP 1.12 only) or full (CMP 1.10/1.11/1.12 + all samples)'
+        description: 'Matrix tier: fast (CMP 1.13 only) or full (CMP 1.10/1.11/1.12/1.13 + all samples)'
         required: false
         type: string
         default: 'fast'
       cmp_profile:
-        description: 'Optional CMP profile override (auto, 1.10, 1.11, 1.12)'
+        description: 'Optional CMP profile override (auto, 1.10, 1.11, 1.12, 1.13)'
         required: false
         type: string
         default: 'auto'
@@ -154,7 +154,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: ${{ fromJSON(inputs.cmp_profile != '' && inputs.cmp_profile != 'auto' && format('["{0}"]', inputs.cmp_profile) || (inputs.tier == 'full' && '["1.10", "1.11", "1.12"]' || '["1.12"]')) }}
+        profile: ${{ fromJSON(inputs.cmp_profile != '' && inputs.cmp_profile != 'auto' && format('["{0}"]', inputs.cmp_profile) || (inputs.tier == 'full' && '["1.10", "1.11", "1.12", "1.13"]' || '["1.13"]')) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -200,7 +200,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: ${{ fromJSON(inputs.cmp_profile != '' && inputs.cmp_profile != 'auto' && format('["{0}"]', inputs.cmp_profile) || (inputs.tier == 'full' && '["1.10", "1.11", "1.12"]' || '["1.12"]')) }}
+        profile: ${{ fromJSON(inputs.cmp_profile != '' && inputs.cmp_profile != 'auto' && format('["{0}"]', inputs.cmp_profile) || (inputs.tier == 'full' && '["1.10", "1.11", "1.12", "1.13"]' || '["1.13"]')) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -235,7 +235,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: ${{ fromJSON(inputs.cmp_profile != '' && inputs.cmp_profile != 'auto' && format('["{0}"]', inputs.cmp_profile) || (inputs.tier == 'full' && '["1.10", "1.11", "1.12"]' || '["1.12"]')) }}
+        profile: ${{ fromJSON(inputs.cmp_profile != '' && inputs.cmp_profile != 'auto' && format('["{0}"]', inputs.cmp_profile) || (inputs.tier == 'full' && '["1.10", "1.11", "1.12", "1.13"]' || '["1.13"]')) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -244,14 +244,14 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: ${{ env.JAVA_VERSION }}
-      - name: Cache Playwright Browsers [Write on main CMP 1.12]
-        if: github.ref == 'refs/heads/main' && matrix.profile == '1.12'
+      - name: Cache Playwright Browsers [Write on main CMP 1.13]
+        if: github.ref == 'refs/heads/main' && matrix.profile == '1.13'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
       - name: Restore Playwright Browsers [Read-only]
-        if: github.ref != 'refs/heads/main' || matrix.profile != '1.12'
+        if: github.ref != 'refs/heads/main' || matrix.profile != '1.13'
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ms-playwright
@@ -275,7 +275,7 @@ jobs:
           if-no-files-found: ignore
 
   e2e-windows:
-    name: E2E Windows (JVM + Wasm, CMP 1.12)
+    name: E2E Windows (JVM + Wasm, CMP 1.13)
     runs-on: windows-2025
     needs: [ unit-tests ]
     if: "!failure() && !cancelled() && (inputs.target_job == 'all' || inputs.target_job == '' || contains(inputs.target_job, 'windows'))"
@@ -306,7 +306,7 @@ jobs:
       - name: Run Windows E2E tests (JVM + Wasm)
         shell: bash
         env:
-          CMP_PROFILE: ${{ (inputs.cmp_profile != '' && inputs.cmp_profile != 'auto') && inputs.cmp_profile || '1.12' }}
+          CMP_PROFILE: ${{ (inputs.cmp_profile != '' && inputs.cmp_profile != 'auto') && inputs.cmp_profile || '1.13' }}
           TEST_FILTER: ${{ inputs.test_filter }}
         run: |
           TEST_ARG=()
@@ -412,7 +412,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: ${{ fromJSON(inputs.cmp_profile != '' && inputs.cmp_profile != 'auto' && format('["{0}"]', inputs.cmp_profile) || (inputs.tier == 'full' && '["1.10", "1.11", "1.12"]' || '["1.12"]')) }}
+        profile: ${{ fromJSON(inputs.cmp_profile != '' && inputs.cmp_profile != 'auto' && format('["{0}"]', inputs.cmp_profile) || (inputs.tier == 'full' && '["1.10", "1.11", "1.12", "1.13"]' || '["1.13"]')) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -425,20 +425,20 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: ${{ env.JAVA_VERSION }}
-      - name: Cache Kotlin/Native (~/.konan k2.4.0) [Write on main CMP 1.12]
-        if: github.ref == 'refs/heads/main' && matrix.profile == '1.12'
+      - name: Cache Kotlin/Native (~/.konan k2.4.20) [Write on main CMP 1.13]
+        if: github.ref == 'refs/heads/main' && matrix.profile == '1.13'
         uses: actions/cache@v4
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ runner.arch }}-k2.4.0-${{ hashFiles('gradle/libs.versions.toml', 'settings.gradle.kts') }}
-          restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-k2.4.0-
+          key: konan-${{ runner.os }}-${{ runner.arch }}-k2.4.20-${{ hashFiles('gradle/libs.versions.toml', 'settings.gradle.kts') }}
+          restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-k2.4.20-
       - name: Restore Kotlin/Native (~/.konan) [Read-only]
-        if: github.ref != 'refs/heads/main' || matrix.profile != '1.12'
+        if: github.ref != 'refs/heads/main' || matrix.profile != '1.13'
         uses: actions/cache/restore@v4
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ matrix.profile == '1.10' && 'k2.3.21' || 'k2.4.0' }}-${{ hashFiles('gradle/libs.versions.toml', 'settings.gradle.kts') }}
-          restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-${{ matrix.profile == '1.10' && 'k2.3.21' || 'k2.4.0' }}-
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ matrix.profile == '1.10' && 'k2.3.21' || matrix.profile == '1.13' && 'k2.4.20' || 'k2.4.0' }}-${{ hashFiles('gradle/libs.versions.toml', 'settings.gradle.kts') }}
+          restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-${{ matrix.profile == '1.10' && 'k2.3.21' || matrix.profile == '1.13' && 'k2.4.20' || 'k2.4.0' }}-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -498,9 +498,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ runner.arch }}-k2.4.0-${{ hashFiles('gradle/libs.versions.toml', 'settings.gradle.kts') }}
+          key: konan-${{ runner.os }}-${{ runner.arch }}-k2.4.20-${{ hashFiles('gradle/libs.versions.toml', 'settings.gradle.kts') }}
           restore-keys: |
-            konan-${{ runner.os }}-${{ runner.arch }}-k2.4.0-
+            konan-${{ runner.os }}-${{ runner.arch }}-k2.4.20-
             konan-${{ runner.os }}-${{ runner.arch }}-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4

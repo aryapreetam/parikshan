@@ -7,9 +7,6 @@ on:
   push:
     branches:
       - main
-  schedule:
-    # Weekly full compatibility matrix (Sunday 03:00 UTC)
-    - cron: '0 3 * * 0'
   workflow_dispatch:
     inputs:
       target_job:
@@ -18,7 +15,7 @@ on:
         default: 'all'
         type: string
       tier:
-        description: 'Matrix tier: fast (CMP 1.12 only) or full (CMP 1.10/1.11/1.12 + all samples)'
+        description: 'Matrix tier: fast (CMP 1.13 only) or full (CMP 1.10/1.11/1.12/1.13 + all samples)'
         required: false
         default: 'fast'
         type: choice
@@ -35,6 +32,7 @@ on:
           - '1.10'
           - '1.11'
           - '1.12'
+          - '1.13'
       test_filter:
         description: 'Optional Gradle --tests filter for targeted E2E debugging (e.g. sample.app.FormIntegrationTest)'
         required: false
@@ -99,14 +97,6 @@ jobs:
           echo "cmp_profile=auto" >> $GITHUB_OUTPUT
           echo "test_filter=" >> $GITHUB_OUTPUT
 
-          # 2. Scheduled weekly run executes full matrix
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            echo "target_job=all" >> $GITHUB_OUTPUT
-            echo "tier=full" >> $GITHUB_OUTPUT
-            echo "Scheduled run: full compatibility matrix."
-            exit 0
-          fi
-
           # Determine base ref and tier
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             BASE_REF="${{ github.event.pull_request.base.sha }}"
@@ -130,7 +120,7 @@ jobs:
             exit 0
           fi
 
-          # 3. Docs-only fast path (skip all builds and E2E)
+          # 2. Docs-only fast path (skip all builds and E2E)
           NON_DOC_FILES=$(echo "$CHANGED_FILES" | grep -v -E '^docs/|^README\.md$|\.md$|^\.github/workflows/deploy-docs\.yml$|^\.github/ISSUE_TEMPLATE/' || true)
           if [ -z "$NON_DOC_FILES" ]; then
             echo "Only documentation/markdown/issue-template files changed. Skipping heavy CI."
@@ -138,7 +128,7 @@ jobs:
             exit 0
           fi
 
-          # 4. Version-bump / release-metadata-only fast path
+          # 3. Version-bump / release-metadata-only fast path
           # Qualifies ONLY if every non-doc file is gradle.properties (libVersion= only)
           # or samples/**/build.gradle.kts (parikshan plugin version line only).
           OTHER_FILES=$(echo "$NON_DOC_FILES" | grep -v -E '^gradle\.properties$|^samples/.+/build\.gradle\.kts$' || true)

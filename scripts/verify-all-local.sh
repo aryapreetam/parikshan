@@ -105,6 +105,9 @@ if [ "${RUN_LINUX}" = true ]; then
 
     echo "==> [Linux Matrix] Running multiplatform-showcase E2E Tests on Profile 1.12..."
     "${DOCKER_RUN}" ./gradlew :samples:multiplatform-showcase:composeApp:e2eTest --targets=jvm,wasm -PcmpProfile=1.12
+
+    echo "==> [Linux Matrix] Running multiplatform-showcase E2E Tests on Profile 1.13..."
+    "${DOCKER_RUN}" ./gradlew :samples:multiplatform-showcase:composeApp:e2eTest --targets=jvm,wasm -PcmpProfile=1.13
   fi
 
   echo "============================================================="
@@ -200,8 +203,8 @@ echo "==> Verifying watch mode with sync enabled..."
 
 if [ "${RUN_MATRIX}" = true ]; then
   ARCH=$(uname -m)
-  echo "==> Running Showcase Multiplatform Matrix (CMP 1.11, 1.12)..."
-  for profile in "1.11" "1.12"; do
+  echo "==> Running Showcase Multiplatform Matrix (CMP 1.11, 1.12, 1.13)..."
+  for profile in "1.11" "1.12" "1.13"; do
     echo "==> [Matrix CMP ${profile}] Testing target-specific tasks on Profile ${profile}..."
     run_gradle :samples:multiplatform-showcase:composeApp:e2eJvmTest -PcmpProfile=${profile} --tests="sample.app.AccessibilityIntegrationTest.testSubtextMatching" "${video_jvm_opt[@]}"
     run_gradle :samples:multiplatform-showcase:composeApp:e2eWasmTest -PcmpProfile=${profile} --tests="sample.app.AccessibilityIntegrationTest.testSubtextMatching" "${video_jvm_opt[@]}"

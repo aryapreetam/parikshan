@@ -122,82 +122,136 @@ private fun Project.replaceKotlinSourceDirs(
   logger.lifecycle("Parikshan: Configured source set '$name' for project '${this.path}'. Added source dir: ${generatedDir.absolutePath}")
 }
 
-private fun instrumentComposeUIViewControllerSource(source: String): String {
-  if (!source.contains("ComposeUIViewController")) {
-    return source
-  }
-  val withoutComposeImport =
-    source.replace(
-      Regex("""import\s+androidx\.compose\.ui\.window\.ComposeUIViewController\s*\R"""),
-      ""
-    )
-  val withParikshanImport =
-    addKotlinImport(
-      source = withoutComposeImport,
-      importLine = "import io.github.aryapreetam.parikshan.ParikshanUIViewController"
-    )
-  return withParikshanImport.replace("ComposeUIViewController", "ParikshanUIViewController")
+internal data class IosInstrumentationResult(
+  val source: String,
+  val instrumentedController: Boolean,
+  val instrumentedUiView: Boolean,
+) {
+  val modified: Boolean get() = instrumentedController || instrumentedUiView
 }
 
-private fun addKotlinImport(
-  source: String,
-  importLine: String
-): String {
-  if (source.contains(importLine)) {
-    return source
-  }
-  val packageMatch = Regex("""\A\s*package\s+[a-zA-Z0-9_.]+\s*\R""").find(source)
-  return if (packageMatch != null) {
-    source.replaceRange(
-      packageMatch.range.last + 1,
-      packageMatch.range.last + 1,
-      "\n$importLine\n"
-    )
-  } else {
-    "$importLine\n$source"
-  }
-}
+internal object ParikshanSourceInstrumenter {
+  private val PACKAGE_LINE_REGEX = Regex("""(?m)^package\s+[a-zA-Z0-9_.]+\s*(?:\r?\n|$)""")
+  private val FILE_ANNOTATION_PREFIX_REGEX = Regex("""\A(?:\s*@file:[^\r\n]+\r?\n)+""")
 
-private fun discoverIosMainPackage(iosProjectDir: File): String? {
-  val iosMainDir = File(iosProjectDir, "src/iosMain/kotlin")
-  if (!iosMainDir.exists()) return null
-  iosMainDir.walkTopDown()
-    .filter { it.isFile && it.extension == "kt" }
-    .forEach { file ->
-      val text = file.readText()
-      if (text.contains("MainViewController")) {
-        return Regex("""package\s+([a-zA-Z0-9_.]+)""").find(text)?.groupValues?.get(1)
+  private val COMPOSE_VIEWPORT_TOKEN_REGEX = Regex("""\bComposeViewport\b""")
+  private val COMPOSE_VIEWPORT_IMPORT_REGEX = Regex("""(?m)^import\s+androidx\.compose\.ui\.window\.ComposeViewport\s*(?:\r?\n|$)""")
+  private val COMPOSE_VIEWPORT_FQN_REGEX = Regex("""\bandroidx\.compose\.ui\.window\.ComposeViewport\b""")
+  private val MAIN_BLOCK_REGEX = Regex("""\bfun\s+main\s*\([^)]*\)\s*\{""")
+
+  private val COMPOSE_UI_VIEW_CONTROLLER_TOKEN_REGEX = Regex("""\bComposeUIViewController\b""")
+  private val COMPOSE_UI_VIEW_CONTROLLER_IMPORT_REGEX = Regex("""(?m)^import\s+androidx\.compose\.ui\.window\.ComposeUIViewController\s*(?:\r?\n|$)""")
+  private val COMPOSE_UI_VIEW_CONTROLLER_FQN_REGEX = Regex("""\bandroidx\.compose\.ui\.window\.ComposeUIViewController\b""")
+
+  private val COMPOSE_UI_VIEW_TOKEN_REGEX = Regex("""\bComposeUIView\b""")
+  private val COMPOSE_UI_VIEW_IMPORT_REGEX = Regex("""(?m)^import\s+androidx\.compose\.ui\.window\.ComposeUIView\s*(?:\r?\n|$)""")
+  private val COMPOSE_UI_VIEW_FQN_REGEX = Regex("""\bandroidx\.compose\.ui\.window\.ComposeUIView\b""")
+
+  fun instrumentIosSource(source: String): IosInstrumentationResult {
+    val hasController = COMPOSE_UI_VIEW_CONTROLLER_TOKEN_REGEX.containsMatchIn(source)
+    val hasUiView = COMPOSE_UI_VIEW_TOKEN_REGEX.containsMatchIn(source)
+    if (!hasController && !hasUiView) {
+      return IosInstrumentationResult(source, instrumentedController = false, instrumentedUiView = false)
+    }
+
+    var result = source
+    if (hasController) {
+      result = result
+        .replace(COMPOSE_UI_VIEW_CONTROLLER_IMPORT_REGEX, "")
+        .replace(COMPOSE_UI_VIEW_CONTROLLER_FQN_REGEX, "ParikshanUIViewController")
+        .replace(COMPOSE_UI_VIEW_CONTROLLER_TOKEN_REGEX, "ParikshanUIViewController")
+      result = addKotlinImport(result, "import io.github.aryapreetam.parikshan.ParikshanUIViewController")
+    }
+    if (hasUiView) {
+      result = result
+        .replace(COMPOSE_UI_VIEW_IMPORT_REGEX, "")
+        .replace(COMPOSE_UI_VIEW_FQN_REGEX, "ParikshanComposeUIView")
+        .replace(COMPOSE_UI_VIEW_TOKEN_REGEX, "ParikshanComposeUIView")
+      result = addKotlinImport(result, "import io.github.aryapreetam.parikshan.generated.ParikshanComposeUIView")
+    }
+    return IosInstrumentationResult(
+      source = result,
+      instrumentedController = hasController,
+      instrumentedUiView = hasUiView,
+    )
+  }
+
+  fun composeUIViewShimSource(): String =
+    """
+    package io.github.aryapreetam.parikshan.generated
+
+    import androidx.compose.runtime.Composable
+    import androidx.compose.ui.ExperimentalComposeUiApi
+    import androidx.compose.ui.uikit.ComposeUIViewConfiguration
+    import androidx.compose.ui.window.ComposeUIView
+    import io.github.aryapreetam.parikshan.ParikshanIosHostContent
+    import io.github.aryapreetam.parikshan.server.IosServer
+    import platform.UIKit.UIView
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Suppress("FunctionName")
+    internal fun ParikshanComposeUIView(content: @Composable () -> Unit): UIView {
+      IosServer.startIfNeeded()
+      return ComposeUIView {
+        ParikshanIosHostContent(content)
       }
     }
-  return null
-}
 
-private fun instrumentComposeWasmSource(source: String): String {
-  if (!source.contains("ComposeViewport")) {
-    return source
-  }
-  
-  var result = source
-  
-  // 1. Swap ComposeViewport with ParikshanComposeViewport
-  result = result.replace(
-    Regex("""import\s+androidx\.compose\.ui\.window\.ComposeViewport\s*\R"""),
-    ""
-  ).replace("ComposeViewport", "ParikshanComposeViewport")
-  
-  // 2. Inject Parikshan imports
-  result = addKotlinImport(result, "import io.github.aryapreetam.parikshan.ParikshanComposeViewport")
-  result = addKotlinImport(result, "import io.github.aryapreetam.parikshan.initializeParikshanWasm")
-  
-  // 3. Inject initializeParikshanWasm() if block body main is present (expression body is handled automatically by ParikshanComposeViewport)
-  val mainMatch = Regex("""fun\s+main\s*\([^)]*\)\s*\{""").find(result)
-  if (mainMatch != null) {
-      result = result.replaceRange(
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Suppress("FunctionName")
+    internal fun ParikshanComposeUIView(
+      configure: ComposeUIViewConfiguration.() -> Unit = {},
+      content: @Composable () -> Unit,
+    ): UIView {
+      IosServer.startIfNeeded()
+      return ComposeUIView(configure = configure) {
+        ParikshanIosHostContent(content)
+      }
+    }
+    """.trimIndent() + "\n"
+
+  fun instrumentWasmSource(source: String): String {
+    if (!COMPOSE_VIEWPORT_TOKEN_REGEX.containsMatchIn(source)) {
+      return source
+    }
+
+    var result = source
+      .replace(COMPOSE_VIEWPORT_IMPORT_REGEX, "")
+      .replace(COMPOSE_VIEWPORT_FQN_REGEX, "ParikshanComposeViewport")
+      .replace(COMPOSE_VIEWPORT_TOKEN_REGEX, "ParikshanComposeViewport")
+
+    result = addKotlinImport(result, "import io.github.aryapreetam.parikshan.ParikshanComposeViewport")
+    result = addKotlinImport(result, "import io.github.aryapreetam.parikshan.initializeParikshanWasm")
+
+    if (!result.contains("initializeParikshanWasm()")) {
+      val mainMatch = MAIN_BLOCK_REGEX.find(result)
+      if (mainMatch != null) {
+        result = result.replaceRange(
           mainMatch.range.last + 1,
           mainMatch.range.last + 1,
           "\n  initializeParikshanWasm()\n"
-      )
+        )
+      }
+    }
+
+    return result
   }
-  
-  return result
+
+  private fun addKotlinImport(source: String, importLine: String): String {
+    if (Regex("""(?m)^${Regex.escape(importLine)}\s*$""").containsMatchIn(source)) {
+      return source
+    }
+    val packageMatch = PACKAGE_LINE_REGEX.find(source)
+    if (packageMatch != null) {
+      val insertAt = packageMatch.range.last + 1
+      val prefix = if (source.substring(0, insertAt).endsWith("\n")) "" else "\n"
+      return source.replaceRange(insertAt, insertAt, "$prefix$importLine\n")
+    }
+    val fileAnnotationMatch = FILE_ANNOTATION_PREFIX_REGEX.find(source)
+    if (fileAnnotationMatch != null) {
+      val insertAt = fileAnnotationMatch.range.last + 1
+      return source.replaceRange(insertAt, insertAt, "$importLine\n")
+    }
+    return "$importLine\n$source"
+  }
 }

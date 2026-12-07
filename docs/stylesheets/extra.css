@@ -235,6 +235,24 @@ pre,
     margin-top: 0.5rem;
 }
 
+/* 1:1 side-by-side layout without 380px cap for square multi-window previews */
+.md-typeset .code-preview-grid.wide-preview .code-column,
+.md-typeset .code-preview-grid.wide-preview .preview-column {
+    flex: 1 1 0;
+    min-inline-size: 0;
+}
+
+.md-typeset .code-preview-grid.wide-preview .preview-column > p {
+    inline-size: 100%;
+    margin: 0;
+}
+
+.md-typeset .code-preview-grid.wide-preview .preview-column img {
+    max-width: 100%;
+    inline-size: 100%;
+    block-size: auto;
+}
+
 @media screen and (max-width: 959px) {
     .md-typeset .code-preview-grid {
         flex-direction: column;
@@ -242,5 +260,10 @@ pre,
     .md-typeset .code-preview-grid .preview-column {
         width: 100%;
         margin-top: 1rem;
+    }
+    .md-typeset .code-preview-grid.wide-preview .code-column,
+    .md-typeset .code-preview-grid.wide-preview .preview-column {
+        flex: none;
+        inline-size: 100%;
     }
 }

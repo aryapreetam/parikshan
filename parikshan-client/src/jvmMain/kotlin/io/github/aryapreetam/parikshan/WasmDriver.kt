@@ -152,12 +152,14 @@ internal class WasmDriver internal constructor(
   }
 
   private suspend fun readNodeBySelector(selector: io.github.aryapreetam.parikshan.protocol.Selector): NodeSnapshot? {
+    val tree = readTree()
+    runCatching { selector.resolveNode(tree, requireVisible = true).node }.getOrNull()?.let { return it }
+    runCatching { selector.resolveNode(tree, requireVisible = false).node }.getOrNull()?.let { return it }
     if ((selector is io.github.aryapreetam.parikshan.protocol.Selector.Tag || selector is io.github.aryapreetam.parikshan.protocol.Selector.Auto) && selector.index == null) {
       readBridgeNode(selector.raw)?.let { return it }
       readDomNode(selector.raw)?.let { return it }
     }
-    val tree = readTree()
-    return runCatching { selector.resolveNode(tree).node }.getOrNull()
+    return null
   }
 
   private suspend fun handleCommand(command: Command): Response {

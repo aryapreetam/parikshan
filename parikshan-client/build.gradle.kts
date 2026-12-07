@@ -31,9 +31,18 @@ kotlin {
     languageSettings.optIn("io.github.aryapreetam.parikshan.InternalParikshanApi")
   }
   jvmToolchain(17)
+  val cmpProfile = providers.gradleProperty("cmpProfile").orNull ?: "1.10"
   androidLibrary {
     namespace = "io.github.aryapreetam.parikshan.client"
-    compileSdk = 35
+    if (cmpProfile == "1.13") {
+      compileSdk {
+        version = release(37) {
+          minorApiLevel = 1
+        }
+      }
+    } else {
+      compileSdk = 35
+    }
     minSdk = 24
     withHostTest {}
   }
@@ -50,7 +59,6 @@ kotlin {
   wasmJs {
     browser()
   }
-  val cmpProfile = providers.gradleProperty("cmpProfile").orNull ?: "1.10"
   listOf(
     iosArm64(),
     iosSimulatorArm64()
@@ -117,16 +125,6 @@ kotlin {
       implementation(libs.androidx.espresso.core)
       implementation(libs.androidx.uiautomator)
       implementation(libs.androidx.test.runner)
-    }
-
-    iosMain.dependencies {
-      @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
-      implementation(compose.uiTest)
-    }
-
-    wasmJsMain.dependencies {
-      @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
-      implementation(compose.uiTest)
     }
   }
 }

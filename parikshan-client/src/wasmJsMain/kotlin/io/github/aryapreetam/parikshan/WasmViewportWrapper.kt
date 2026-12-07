@@ -11,8 +11,9 @@ import androidx.compose.ui.node.Owner
 import androidx.compose.ui.node.requireOwner
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.window.ComposeViewport
+import androidx.compose.ui.window.ComposeViewportConfiguration
 import io.github.aryapreetam.parikshan.server.WasmSemanticsAccessor
-import org.w3c.dom.HTMLElement
+import org.w3c.dom.Element
 
 /**
  * Initializes the Parikshan bridge for Wasm.
@@ -32,9 +33,13 @@ fun initializeParikshanWasm() {
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Suppress("FunctionName")
-fun ParikshanComposeViewport(viewportContainer: HTMLElement, content: @Composable () -> Unit) {
+fun ParikshanComposeViewport(
+    viewportContainer: Element,
+    configure: ComposeViewportConfiguration.() -> Unit = {},
+    content: @Composable () -> Unit = {},
+) {
     initializeParikshanWasm()
-    ComposeViewport(viewportContainer) {
+    ComposeViewport(viewportContainer = viewportContainer, configure = configure) {
         Box(modifier = Modifier.fillMaxSize().then(ParikshanSemanticsGrabberElement)) {
             content()
         }
@@ -46,23 +51,13 @@ fun ParikshanComposeViewport(viewportContainer: HTMLElement, content: @Composabl
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Suppress("FunctionName")
-fun ParikshanComposeViewport(viewportContainerId: String, content: @Composable () -> Unit) {
+fun ParikshanComposeViewport(
+    viewportContainerId: String? = null,
+    configure: ComposeViewportConfiguration.() -> Unit = {},
+    content: @Composable () -> Unit = {},
+) {
     initializeParikshanWasm()
-    ComposeViewport(viewportContainerId) {
-        Box(modifier = Modifier.fillMaxSize().then(ParikshanSemanticsGrabberElement)) {
-            content()
-        }
-    }
-}
-
-/**
- * @suppress
- */
-@OptIn(ExperimentalComposeUiApi::class)
-@Suppress("FunctionName")
-fun ParikshanComposeViewport(content: @Composable () -> Unit) {
-    initializeParikshanWasm()
-    ComposeViewport {
+    ComposeViewport(viewportContainerId = viewportContainerId, configure = configure) {
         Box(modifier = Modifier.fillMaxSize().then(ParikshanSemanticsGrabberElement)) {
             content()
         }

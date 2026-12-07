@@ -7,13 +7,21 @@ val cmpProfile = providers.gradleProperty("cmpProfile").orNull ?: "1.10"
 val androidCompileSdk = when (cmpProfile) {
   "1.10" -> 35
   "1.11" -> 36
-  "1.12" -> 37
+  "1.12", "1.13" -> 37
   else -> 35
 }
 
 android {
   namespace = "sample.app"
-  compileSdk = androidCompileSdk
+  if (cmpProfile == "1.13") {
+    compileSdk {
+      version = release(37) {
+        minorApiLevel = 1
+      }
+    }
+  } else {
+    compileSdk = androidCompileSdk
+  }
 
   defaultConfig {
     applicationId = "sample.app"

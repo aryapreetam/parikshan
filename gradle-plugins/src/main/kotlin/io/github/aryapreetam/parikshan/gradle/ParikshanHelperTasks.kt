@@ -550,23 +550,27 @@ abstract class ParikshanPrepareIosSourceTask : DefaultTask() {
     if (iosMainDir.exists()) {
       iosMainDir.copyRecursively(genDirFile, overwrite = true)
     }
+    var usesComposeUIView = false
     genDirFile.walkTopDown()
       .filter { it.isFile && it.extension == "kt" }
       .forEach { file ->
         val original = file.readText()
-        if (original.contains("ComposeUIViewController")) {
-          val withoutComposeImport = original.replace(Regex("""import\s+androidx\.compose\.ui\.window\.ComposeUIViewController\s*\R?"""), "")
-          val bodyReplaced = withoutComposeImport.replace("ComposeUIViewController", "ParikshanUIViewController")
-          val importLine = "import io.github.aryapreetam.parikshan.ParikshanUIViewController\n"
-          val instrumented = if (bodyReplaced.contains(Regex("""package\s+[\w.]+\s*\R"""))) {
-            bodyReplaced.replace(Regex("""(package\s+[\w.]+\s*\R)"""), "$1$importLine")
-          } else {
-            importLine + bodyReplaced
+        val instrumented = ParikshanSourceInstrumenter.instrumentIosSource(original)
+        if (instrumented.modified) {
+          file.writeText(instrumented.source)
+          if (instrumented.instrumentedUiView) {
+            usesComposeUIView = true
           }
-          file.writeText(instrumented)
           logger.lifecycle("Parikshan iOS: Instrumented generated source ${file.name}")
         }
       }
+
+    if (usesComposeUIView) {
+      File(genDirFile, "ParikshanComposeUIViewShim.kt").writeText(
+        ParikshanSourceInstrumenter.composeUIViewShimSource()
+      )
+      logger.lifecycle("Parikshan iOS: Generated ComposeUIView instrumentation shim")
+    }
 
     var packageName: String? = null
     if (iosMainDir.exists()) {
@@ -628,21 +632,9 @@ abstract class ParikshanPrepareWasmSourceTask : DefaultTask() {
       .filter { it.isFile && it.extension == "kt" }
       .forEach { file ->
         val original = file.readText()
-        if (original.contains("ComposeViewport")) {
-          val withoutComposeImport = original.replace(Regex("""import\s+androidx\.compose\.ui\.window\.ComposeViewport\s*\R?"""), "")
-          val bodyReplaced = withoutComposeImport.replace("ComposeViewport", "ParikshanComposeViewport")
-          val imports = "import io.github.aryapreetam.parikshan.ParikshanComposeViewport\nimport io.github.aryapreetam.parikshan.initializeParikshanWasm\n"
-          var result = if (bodyReplaced.contains(Regex("""package\s+[\w.]+\s*\R"""))) {
-            bodyReplaced.replace(Regex("""(package\s+[\w.]+\s*\R)"""), "$1$imports")
-          } else {
-            imports + bodyReplaced
-          }
-
-          val mainMatch = Regex("""fun\s+main\s*\([^)]*\)\s*\{""").find(result)
-          if (mainMatch != null) {
-            result = result.replaceRange(mainMatch.range.last + 1, mainMatch.range.last + 1, "\n  initializeParikshanWasm()\n")
-          }
-          file.writeText(result)
+        val instrumented = ParikshanSourceInstrumenter.instrumentWasmSource(original)
+        if (instrumented != original) {
+          file.writeText(instrumented)
           logger.lifecycle("Parikshan Wasm: Instrumented generated source ${file.name}")
         }
       }

@@ -31,7 +31,15 @@ kotlin {
 
   androidLibrary {
     namespace = "sample.app.shared"
-    compileSdk = androidCompileSdk
+    if (cmpProfile == "1.13") {
+      compileSdk {
+        version = release(37) {
+          minorApiLevel = 1
+        }
+      }
+    } else {
+      compileSdk = androidCompileSdk
+    }
     minSdk = 26
     withHostTest {}
     androidResources {

@@ -16,7 +16,7 @@ plugins {
   alias(libs.plugins.androidMultiplatformLibrary)
   alias(libs.plugins.composeMultiplatform)
   alias(libs.plugins.composeCompiler)
-  id("io.github.aryapreetam.parikshan") version "0.1.0"
+  id("io.github.aryapreetam.parikshan") version "0.1.1"
 }
 
 kotlin {
@@ -43,7 +43,11 @@ kotlin {
 
   androidLibrary {
     namespace = "org.example.project.app.shared"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+      version = release(libs.versions.android.compileSdk.get().toInt()) {
+        minorApiLevel = 1
+      }
+    }
     minSdk = libs.versions.android.minSdk.get().toInt()
 
     compilerOptions {

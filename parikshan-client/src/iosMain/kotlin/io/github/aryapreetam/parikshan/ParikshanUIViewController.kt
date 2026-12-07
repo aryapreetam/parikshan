@@ -6,6 +6,7 @@
 package io.github.aryapreetam.parikshan
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.uikit.ComposeUIViewControllerConfiguration
 import androidx.compose.ui.window.ComposeUIViewController
 import io.github.aryapreetam.parikshan.server.IosServer
 import platform.UIKit.UIViewController
@@ -34,15 +35,37 @@ internal object IosSemanticsRegistry {
 }
 
 /**
+ * Wraps iOS Compose content with the Parikshan semantics grabber modifier.
+ * Used by both [ParikshanUIViewController] and generated `ComposeUIView` instrumentation shims.
+ *
+ * @suppress
+ */
+@Composable
+@Suppress("FunctionName")
+fun ParikshanIosHostContent(content: @Composable () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize().then(ParikshanIosSemanticsGrabberElement)) {
+        content()
+    }
+}
+
+/**
  * @suppress
  */
 @Suppress("FunctionName")
-fun ParikshanUIViewController(content: @Composable () -> Unit): UIViewController {
+fun ParikshanUIViewController(content: @Composable () -> Unit): UIViewController =
+    ParikshanUIViewController(configure = {}, content = content)
+
+/**
+ * @suppress
+ */
+@Suppress("FunctionName")
+fun ParikshanUIViewController(
+    configure: ComposeUIViewControllerConfiguration.() -> Unit = {},
+    content: @Composable () -> Unit,
+): UIViewController {
     IosServer.startIfNeeded()
-    return ComposeUIViewController {
-        Box(modifier = Modifier.fillMaxSize().then(ParikshanIosSemanticsGrabberElement)) {
-            content()
-        }
+    return ComposeUIViewController(configure = configure) {
+        ParikshanIosHostContent(content)
     }
 }
 

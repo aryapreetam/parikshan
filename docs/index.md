@@ -43,7 +43,7 @@ In your shared library module (e.g. `:composeApp`) `build.gradle.kts`:
 
 ```kotlin
 plugins {
-  id("io.github.aryapreetam.parikshan") version "0.1.0"
+  id("io.github.aryapreetam.parikshan") version "0.1.1"
 }
 ```
 
@@ -92,7 +92,7 @@ Create your test in `src/commonTest/kotlin`:
 
     <div class="preview-column" markdown="1">
 
-    ![Standard Desktop Execution](assets/jvm-only-run.png)
+    ![Standard Desktop Execution](assets/simple-greeting-demo.gif)
 
     </div>
 
@@ -100,7 +100,7 @@ Create your test in `src/commonTest/kotlin`:
 
 === "Multi-Instance"
 
-    <div class="code-preview-grid" markdown="1">
+    <div class="code-preview-grid wide-preview" markdown="1">
 
     <div class="code-column" markdown="1">
 
@@ -138,7 +138,7 @@ Create your test in `src/commonTest/kotlin`:
 
     <div class="preview-column" markdown="1">
 
-    ![Multi-Instance Desktop Chat Demo](assets/multi-instance-chat.gif)
+    ![Multi-Instance Desktop Chat Demo](assets/multi-instance-demo.gif)
 
     </div>
 
@@ -146,7 +146,7 @@ Create your test in `src/commonTest/kotlin`:
 
 === "Multi-Target"
 
-    <div class="code-preview-grid" markdown="1">
+    <div class="code-preview-grid wide-preview" markdown="1">
 
     <div class="code-column" markdown="1">
 
@@ -186,48 +186,7 @@ Create your test in `src/commonTest/kotlin`:
 
     <div class="preview-column" markdown="1">
 
-    ![Multi-Target Desktop and Web Chat Demo](assets/multi-target-chat.gif)
-
-    </div>
-
-    </div>
-
-=== "File Picker"
-
-    <div class="code-preview-grid" markdown="1">
-
-    <div class="code-column" markdown="1">
-
-    ```kotlin
-    package sample.app
-
-    import io.github.aryapreetam.parikshan.e2eTest
-    import kotlin.test.Test
-
-    class FileUploadTest {
-      @Test
-      fun testDocumentUpload() = e2eTest {
-        withFilePicker("report.pdf") {
-          click("upload_button")
-        }
-        assertVisible("report.pdf uploaded")
-      }
-    }
-    ```
-
-    **Run on any platform:**
-    ```bash
-    ./gradlew e2eDesktopTest
-    ./gradlew e2eWasmTest
-    ./gradlew e2eAndroidTest
-    ./gradlew e2eIosTest
-    ```
-
-    </div>
-
-    <div class="preview-column" markdown="1">
-
-    ![File Picker Automation](assets/jvm-only-run.png)
+    ![Multi-Target Desktop and Web Chat Demo](assets/multi-target-demo.gif)
 
     </div>
 

@@ -49,7 +49,12 @@ dependencyResolutionManagement {
           version("compose", "1.12.0")
           version("androidx-activityCompose", "1.13.0")
         }
-        else -> error("Invalid cmpProfile '$cmpProfile'. Supported values are: '1.10', '1.11', '1.12'.")
+        "1.13" -> {
+          version("kotlin", "2.4.20")
+          version("compose", "1.13.0")
+          version("androidx-activityCompose", "1.13.0")
+        }
+        else -> error("Invalid cmpProfile '$cmpProfile'. Supported values are: '1.10', '1.11', '1.12', '1.13'.")
       }
 
       val kotlinOverride = providers.gradleProperty("kotlinVersion").orNull

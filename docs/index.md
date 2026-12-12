@@ -20,11 +20,9 @@
   </a>
 </p>
 
-<p align="center">
-  <img src="assets/demo_short.gif" width="100%" alt="Parikshan Synchronized Multi-Target Execution Demo"/>
-  <br/>
-  <span style="font-size: 0.78em; opacity: 0.85;"><em>Synchronized multi-target execution (<code>--sync</code>) driving Desktop, Web (<code>--app-mode</code>), Android, and iOS in lockstep from a single test.</em></span>
-</p>
+<video autoplay loop muted playsinline controls style="width: 100%; display: block; border: 0; outline: none;     margin: 1.25rem 0;">
+  <source src="assets/intro.mp4" type="video/mp4" />
+</video>
 
 ### Features
 

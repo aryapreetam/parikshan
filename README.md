@@ -20,11 +20,7 @@
   </a>
 </p>
 
-<p align="center">
-  <img src="docs/assets/demo_short.gif" width="100%" alt="Parikshan Synchronized Multi-Target Execution Demo"/>
-  <br/>
-  <span style="font-size: 0.78em; opacity: 0.85;"><em>Synchronized multi-target execution (<code>--sync</code>) driving Desktop, Web (<code>--app-mode</code>), Android, and iOS in lockstep from a single test.</em></span>
-</p>
+https://github.com/user-attachments/assets/2c9ac632-9f56-49e5-a4ae-bcd991090553
 
 ### Features
 
